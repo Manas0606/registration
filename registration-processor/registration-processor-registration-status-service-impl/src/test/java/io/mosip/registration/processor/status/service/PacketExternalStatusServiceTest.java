@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Before;
@@ -157,5 +158,46 @@ public class PacketExternalStatusServiceTest {
 		List<PacketExternalStatusDTO> packetExternalStatusDTOList=packetExternalStatusService.getByPacketIds(packetIdList);
 
 		assertEquals("ACCEPTED", packetExternalStatusDTOList.get(0).getStatusCode());
+	}
+
+	@Test
+	public void testFailedWorkflowForConfiguredRid() {
+		ReflectionTestUtils.setField(packetExternalStatusService, "failedWorkflowTestRid",
+				internalRegistrationStatusDto.getRegistrationId());
+		internalRegistrationStatusDto.setStatusCode("FAILED");
+		internalRegistrationStatusDto.setLatestTransactionTypeCode(RegistrationTransactionTypeCode.INTERNAL_WORKFLOW_ACTION.name());
+
+		assertEquals("REJECTED", packetExternalStatusService.getByPacketIds(Collections.singletonList("packetId1"))
+				.get(0).getStatusCode());
+	}
+
+	@Test
+	public void testFailedWorkflowForOtherRid() {
+		ReflectionTestUtils.setField(packetExternalStatusService, "failedWorkflowTestRid", "anotherRid");
+		internalRegistrationStatusDto.setStatusCode("FAILED");
+		internalRegistrationStatusDto.setLatestTransactionTypeCode(RegistrationTransactionTypeCode.INTERNAL_WORKFLOW_ACTION.name());
+
+		assertEquals("ACCEPTED", packetExternalStatusService.getByPacketIds(Collections.singletonList("packetId1"))
+				.get(0).getStatusCode());
+	}
+
+	@Test
+	public void testFailedWorkflowWithoutTestRid() {
+		internalRegistrationStatusDto.setStatusCode("FAILED");
+		internalRegistrationStatusDto.setLatestTransactionTypeCode(RegistrationTransactionTypeCode.INTERNAL_WORKFLOW_ACTION.name());
+
+		assertEquals("ACCEPTED", packetExternalStatusService.getByPacketIds(Collections.singletonList("packetId1"))
+				.get(0).getStatusCode());
+	}
+
+	@Test
+	public void testProcessedWorkflowForConfiguredRid() {
+		ReflectionTestUtils.setField(packetExternalStatusService, "failedWorkflowTestRid",
+				internalRegistrationStatusDto.getRegistrationId());
+		internalRegistrationStatusDto.setStatusCode("PROCESSED");
+		internalRegistrationStatusDto.setLatestTransactionTypeCode(RegistrationTransactionTypeCode.INTERNAL_WORKFLOW_ACTION.name());
+
+		assertEquals("ACCEPTED", packetExternalStatusService.getByPacketIds(Collections.singletonList("packetId1"))
+				.get(0).getStatusCode());
 	}
 }

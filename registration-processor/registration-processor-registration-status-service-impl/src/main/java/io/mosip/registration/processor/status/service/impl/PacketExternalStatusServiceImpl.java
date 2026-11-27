@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import io.mosip.kernel.core.logger.spi.Logger;
+import io.mosip.registration.processor.core.code.RegistrationTransactionTypeCode;
 import io.mosip.registration.processor.core.constant.LoggerFileConstant;
 import io.mosip.registration.processor.core.exception.util.PlatformErrorMessages;
 import io.mosip.registration.processor.core.logger.RegProcessorLogger;
@@ -55,6 +56,9 @@ public class PacketExternalStatusServiceImpl implements PacketExternalStatusServ
 	/** The threshold time. */
 	@Value("${registration.processor.max.retry}")
 	private int maxRetryCount;
+
+	@Value("${mosip.registration.processor.packet.status.failed.workflow.test.rid:}")
+	private String failedWorkflowTestRid = "";
 
 	@Override
 	public List<PacketExternalStatusDTO> getByPacketIds(List<String> packetIdList) {
@@ -113,6 +117,13 @@ public class PacketExternalStatusServiceImpl implements PacketExternalStatusServ
 			InternalRegistrationStatusDto internalRegistrationStatusDto) {
 		PacketExternalStatusCode mappedValue = null;
 		String status = internalRegistrationStatusDto.getStatusCode();
+		if (!failedWorkflowTestRid.isEmpty()
+				&& failedWorkflowTestRid.equals(internalRegistrationStatusDto.getRegistrationId())
+				&& RegistrationStatusCode.FAILED.name().equalsIgnoreCase(status)
+				&& RegistrationTransactionTypeCode.INTERNAL_WORKFLOW_ACTION.name()
+						.equals(internalRegistrationStatusDto.getLatestTransactionTypeCode())) {
+			return PacketExternalStatusCode.REJECTED;
+		}
 		if (transactionTypeCodesBeforeUploadingToObjectStore
 				.contains(internalRegistrationStatusDto.getLatestTransactionTypeCode())
 				|| transactionTypeCodeUploadingToObjectStore
